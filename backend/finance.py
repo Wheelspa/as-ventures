@@ -511,10 +511,13 @@ async def record_collection(m, sale_id, d):
 
 
 # ---------- Settlements ----------
+TOLERANCE_PAISE = 99
+
+
 def settlement_status(st, sale=None, open_query=False):
     if not st.get("active", True):
         return "cancelled"
-    if st["principal_paid"] >= st["principal_due"] and st["margin_paid"] >= st["margin_due"]:
+    if st["principal_paid"] + TOLERANCE_PAISE >= st["principal_due"] and st["margin_paid"] + TOLERANCE_PAISE >= st["margin_due"]:
         return "settled"
     if sale and sale.get("status") == "reserved":
         return "awaiting_invoice"
@@ -522,7 +525,7 @@ def settlement_status(st, sale=None, open_query=False):
         return "awaiting_collection"
     unpaid = (st["principal_recoverable"] - st["principal_paid"]) + (st["margin_recoverable"] - st["margin_paid"])
     uncommitted = (st["principal_recoverable"] - st["principal_committed"]) + (st["margin_recoverable"] - st["margin_committed"])
-    if uncommitted > 0 and st.get("due_date") and st["due_date"] < today_ist():
+    if uncommitted > TOLERANCE_PAISE and st.get("due_date") and st["due_date"] < today_ist():
         return "overdue"
     if (st["principal_committed"] + st["margin_committed"]) > (st["principal_paid"] + st["margin_paid"]):
         return "verification_pending"
